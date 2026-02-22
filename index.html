@@ -1,0 +1,473 @@
+﻿<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>おいちょかぶ + ちんちろ</title>
+  <style>
+    :root {
+      --bg: #0f1f1a;
+      --panel: #18352d;
+      --line: #d8b56f;
+      --text: #f7efd8;
+      --btn: #b93d2a;
+      --btn2: #2d765b;
+      --good: #95f0b2;
+      --bad: #ff9d9d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Yu Gothic UI", "Meiryo", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 10%, rgba(255,255,255,.08), transparent 35%),
+        radial-gradient(circle at 85% 90%, rgba(214,173,93,.08), transparent 35%),
+        var(--bg);
+      padding: 18px;
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 14px;
+    }
+    .panel {
+      background: linear-gradient(180deg, #1d4137, #16352d);
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 12px 24px rgba(0,0,0,.25);
+      padding: 14px;
+    }
+    h1, h2, h3 { margin: 0 0 8px; }
+    h1 { font-size: 30px; }
+    h2 { font-size: 20px; }
+    h3 { font-size: 16px; margin-top: 12px; }
+
+    .status, .controls, .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .chip {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(0,0,0,.25);
+      padding: 6px 10px;
+      font-weight: 700;
+    }
+
+    button, select {
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-weight: 700;
+      font-size: 14px;
+      border: none;
+    }
+    button { color: #fff; background: var(--btn); cursor: pointer; }
+    button.secondary { background: var(--btn2); }
+    button:disabled { opacity: .45; cursor: default; }
+    select { border: 1px solid var(--line); background: #f8f1de; color: #2a2113; }
+    .tab.active { outline: 2px solid #f3dfae; }
+
+    .game { display: none; }
+    .game.active { display: block; }
+
+    .cards {
+      display: flex;
+      gap: 8px;
+      min-height: 118px;
+      flex-wrap: wrap;
+    }
+    .card {
+      width: 84px;
+      height: 116px;
+      border: 2px solid #e7cd97;
+      border-radius: 10px;
+      background: #fff8e8;
+      color: #221b14;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      font-weight: 900;
+      box-shadow: 0 8px 14px rgba(0,0,0,.2);
+      transform: translateY(16px) scale(.92);
+      opacity: 0;
+      animation: deal .32s ease forwards;
+    }
+    .card.back {
+      background: repeating-linear-gradient(45deg, #254c6a, #254c6a 7px, #2f6386 7px, #2f6386 14px);
+      color: transparent;
+      border-color: #d5b67b;
+    }
+    .card .num { font-size: 34px; line-height: 1; }
+    .card .label { font-size: 12px; opacity: .8; }
+    @keyframes deal { to { transform: translateY(0) scale(1); opacity: 1; } }
+
+    .totals { display: flex; gap: 10px; margin: 8px 0; font-weight: 800; }
+    #result { min-height: 1.5em; margin-top: 8px; font-weight: 900; }
+    .good { color: var(--good); }
+    .bad { color: var(--bad); }
+
+    .diceRow { display: flex; gap: 10px; flex-wrap: wrap; min-height: 86px; }
+    .die {
+      width: 74px;
+      height: 74px;
+      border: 2px solid #e6c98e;
+      border-radius: 12px;
+      background: #fff8e6;
+      color: #221b14;
+      display: grid;
+      place-items: center;
+      font-size: 34px;
+      font-weight: 900;
+      box-shadow: 0 8px 14px rgba(0,0,0,.2);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      border: 1px solid #caa663;
+      padding: 6px;
+      text-align: left;
+    }
+    th { background: #264a40; }
+
+    #log {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      max-height: 250px;
+      overflow: auto;
+      font-size: 14px;
+    }
+    #log li { margin-bottom: 6px; }
+
+    @media (max-width: 920px) { .wrap { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="panel">
+      <h1>和賭場セット</h1>
+      <div class="status">
+        <div class="chip">所持コイン: <span id="coins">1000</span></div>
+        <div class="chip">ゲーム: <span id="modeLabel">おいちょかぶ</span></div>
+      </div>
+
+      <div class="tabs">
+        <button id="tabOicho" class="tab active">おいちょかぶ</button>
+        <button id="tabChin" class="tab secondary">ちんちろ</button>
+      </div>
+
+      <div id="oichoGame" class="game active">
+        <div class="controls">
+          <select id="oBetSelect">
+            <option value="10">10</option><option value="20">20</option><option value="50" selected>50</option>
+            <option value="100">100</option><option value="200">200</option><option value="500">500</option>
+          </select>
+          <button id="oDealBtn">配る</button>
+          <button id="oDrawBtn" class="secondary" disabled>引く（3枚目）</button>
+          <button id="oStandBtn" class="secondary" disabled>止める</button>
+          <button id="oNextBtn" disabled>次の勝負</button>
+        </div>
+
+        <h3>親（CPU）</h3>
+        <div id="oCpuCards" class="cards"></div>
+        <div class="totals">親の目: <span id="oCpuTotal">?</span></div>
+
+        <h3>あなた</h3>
+        <div id="oPlayerCards" class="cards"></div>
+        <div class="totals">あなたの目: <span id="oPlayerTotal">0</span></div>
+      </div>
+
+      <div id="chinGame" class="game">
+        <div class="controls">
+          <select id="cBetSelect">
+            <option value="10">10</option><option value="20">20</option><option value="50" selected>50</option>
+            <option value="100">100</option><option value="200">200</option><option value="500">500</option>
+          </select>
+          <button id="cRollBtn">サイコロを振る</button>
+          <button id="cNextBtn" disabled>次の勝負</button>
+        </div>
+
+        <h3>親（CPU）</h3>
+        <div id="cCpuDice" class="diceRow"></div>
+        <div class="totals">親: <span id="cCpuInfo">-</span></div>
+
+        <h3>あなた</h3>
+        <div id="cPlayerDice" class="diceRow"></div>
+        <div class="totals">あなた: <span id="cPlayerInfo">-</span></div>
+      </div>
+
+      <p id="result"></p>
+    </section>
+
+    <aside class="panel">
+      <h2>ルール表</h2>
+      <table>
+        <thead><tr><th>ゲーム</th><th>要点</th></tr></thead>
+        <tbody>
+          <tr><td>おいちょかぶ</td><td>2枚+任意1枚、1の位で勝負（9最強）</td></tr>
+          <tr><td>ちんちろ</td><td>3つのサイコロ。ゾロ目最強、ヒフミ最弱</td></tr>
+        </tbody>
+      </table>
+
+      <h2 style="margin-top:14px;">ちんちろ配当</h2>
+      <table>
+        <thead><tr><th>役</th><th>配当</th></tr></thead>
+        <tbody>
+          <tr><td>シゴロ (4,5,6)</td><td>2倍</td></tr>
+          <tr><td>アラシ (ゾロ目)</td><td>3倍</td></tr>
+          <tr><td>通常勝ち</td><td>2倍</td></tr>
+          <tr><td>引分</td><td>返却</td></tr>
+          <tr><td>ヒフミ (1,2,3)</td><td>2倍負け</td></tr>
+        </tbody>
+      </table>
+
+      <h2 style="margin-top:14px;">進行ログ</h2>
+      <ul id="log"></ul>
+    </aside>
+  </div>
+
+  <script>
+    var coins = 1000;
+    var mode = "oicho";
+
+    var coinsEl = document.getElementById("coins");
+    var modeLabelEl = document.getElementById("modeLabel");
+    var resultEl = document.getElementById("result");
+    var logEl = document.getElementById("log");
+
+    function addLog(text) {
+      var li = document.createElement("li");
+      li.textContent = text;
+      logEl.insertBefore(li, logEl.firstChild);
+      while (logEl.children.length > 16) logEl.removeChild(logEl.lastChild);
+    }
+    function updateCoins() { coinsEl.textContent = String(coins); }
+
+    var tabOicho = document.getElementById("tabOicho");
+    var tabChin = document.getElementById("tabChin");
+    var oichoGame = document.getElementById("oichoGame");
+    var chinGame = document.getElementById("chinGame");
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      var o = mode === "oicho";
+      oichoGame.classList.toggle("active", o);
+      chinGame.classList.toggle("active", !o);
+      tabOicho.classList.toggle("active", o);
+      tabChin.classList.toggle("active", !o);
+      modeLabelEl.textContent = o ? "おいちょかぶ" : "ちんちろ";
+      resultEl.className = "";
+      resultEl.textContent = "";
+    }
+    tabOicho.onclick = function () { setMode("oicho"); };
+    tabChin.onclick = function () { setMode("chin"); };
+
+    var oDeck = [], oPlayer = [], oCpu = [], oPhase = "ready", oBet = 50;
+    var oBetSelect = document.getElementById("oBetSelect");
+    var oDealBtn = document.getElementById("oDealBtn");
+    var oDrawBtn = document.getElementById("oDrawBtn");
+    var oStandBtn = document.getElementById("oStandBtn");
+    var oNextBtn = document.getElementById("oNextBtn");
+    var oCpuCards = document.getElementById("oCpuCards");
+    var oPlayerCards = document.getElementById("oPlayerCards");
+    var oCpuTotal = document.getElementById("oCpuTotal");
+    var oPlayerTotal = document.getElementById("oPlayerTotal");
+
+    function makeODeck() {
+      var d = [], n, i;
+      for (n = 1; n <= 10; n += 1) for (i = 0; i < 4; i += 1) d.push(n);
+      return d;
+    }
+    function shuffle(arr) {
+      var i, j, t;
+      for (i = arr.length - 1; i > 0; i -= 1) {
+        j = Math.floor(Math.random() * (i + 1));
+        t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+      }
+    }
+    function oTotal(cards) {
+      var s = cards.reduce(function (a, b) { return a + b; }, 0);
+      return s % 10;
+    }
+    function oCardHtml(n, hidden) {
+      if (hidden) return '<div class="card back"></div>';
+      return '<div class="card"><div class="num">' + n + '</div><div class="label">札</div></div>';
+    }
+    function renderOicho() {
+      oCpuCards.innerHTML = oCpu.map(function (x) { return oCardHtml(x, oPhase !== "done"); }).join("");
+      oPlayerCards.innerHTML = oPlayer.map(function (x) { return oCardHtml(x, false); }).join("");
+      oPlayerTotal.textContent = String(oPlayer.length ? oTotal(oPlayer) : 0);
+      oCpuTotal.textContent = oPhase === "done" ? String(oTotal(oCpu)) : "?";
+    }
+    function oStart() {
+      if (oPhase !== "ready") return;
+      if (coins < oBet) {
+        resultEl.className = "bad"; resultEl.textContent = "コイン不足です。"; return;
+      }
+      coins -= oBet; updateCoins();
+      oDeck = makeODeck(); shuffle(oDeck);
+      oPlayer = [oDeck.pop(), oDeck.pop()];
+      oCpu = [oDeck.pop(), oDeck.pop()];
+      oPhase = "player";
+      oDealBtn.disabled = true; oDrawBtn.disabled = false; oStandBtn.disabled = false; oNextBtn.disabled = true; oBetSelect.disabled = true;
+      renderOicho();
+      resultEl.className = ""; resultEl.textContent = "おいちょ: あなたの手番";
+      addLog("おいちょ 配り: あなた " + oPlayer.join(","));
+    }
+    function oToCpu() {
+      oPhase = "cpu"; oDrawBtn.disabled = true; oStandBtn.disabled = true; renderOicho();
+      window.setTimeout(function () {
+        if (oCpu.length < 3 && oTotal(oCpu) <= 5) { oCpu.push(oDeck.pop()); addLog("おいちょ 親が引いた"); }
+        oJudge();
+      }, 500);
+    }
+    function oDraw() { if (oPhase !== "player" || oPlayer.length >= 3) return; oPlayer.push(oDeck.pop()); addLog("おいちょ あなたが引いた"); oToCpu(); }
+    function oStand() { if (oPhase !== "player") return; addLog("おいちょ あなたは止めた"); oToCpu(); }
+    function oJudge() {
+      var p = oTotal(oPlayer), c = oTotal(oCpu);
+      oPhase = "done"; renderOicho();
+      if (p > c) { coins += oBet * 2; resultEl.className = "good"; resultEl.textContent = "おいちょ 勝ち: " + p + " 対 " + c + " ( +" + (oBet * 2) + " )"; addLog("おいちょ WIN"); }
+      else if (p < c) { resultEl.className = "bad"; resultEl.textContent = "おいちょ 負け: " + p + " 対 " + c + " ( -" + oBet + " )"; addLog("おいちょ LOSE"); }
+      else { coins += oBet; resultEl.className = ""; resultEl.textContent = "おいちょ 引分: " + p + " 対 " + c + " (返却 +" + oBet + ")"; addLog("おいちょ DRAW"); }
+      updateCoins();
+      oNextBtn.disabled = false;
+    }
+    function oReset() {
+      oDeck = []; oPlayer = []; oCpu = []; oPhase = "ready";
+      oDealBtn.disabled = false; oDrawBtn.disabled = true; oStandBtn.disabled = true; oNextBtn.disabled = true; oBetSelect.disabled = false;
+      oCpuCards.innerHTML = ""; oPlayerCards.innerHTML = ""; oCpuTotal.textContent = "?"; oPlayerTotal.textContent = "0";
+      resultEl.textContent = ""; resultEl.className = "";
+    }
+    oBetSelect.onchange = function () { oBet = Number(oBetSelect.value); };
+    oDealBtn.onclick = oStart; oDrawBtn.onclick = oDraw; oStandBtn.onclick = oStand; oNextBtn.onclick = oReset;
+
+    var cBet = 50;
+    var cBetSelect = document.getElementById("cBetSelect");
+    var cRollBtn = document.getElementById("cRollBtn");
+    var cNextBtn = document.getElementById("cNextBtn");
+    var cCpuDice = document.getElementById("cCpuDice");
+    var cPlayerDice = document.getElementById("cPlayerDice");
+    var cCpuInfo = document.getElementById("cCpuInfo");
+    var cPlayerInfo = document.getElementById("cPlayerInfo");
+
+    function dieHtml(n) { return '<div class="die">' + n + '</div>'; }
+    function roll3() { return [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)]; }
+
+    function evalChin(d) {
+      var a = d.slice().sort(function (x, y) { return x - y; });
+      var cnt = {};
+      cnt[a[0]] = (cnt[a[0]] || 0) + 1;
+      cnt[a[1]] = (cnt[a[1]] || 0) + 1;
+      cnt[a[2]] = (cnt[a[2]] || 0) + 1;
+
+      if (a[0] === 1 && a[1] === 2 && a[2] === 3) return { rank: -3, type: "hifumi", name: "ヒフミ" };
+      if (a[0] === 4 && a[1] === 5 && a[2] === 6) return { rank: 11, type: "shigoro", name: "シゴロ" };
+      if (a[0] === a[1] && a[1] === a[2]) return { rank: 20 + a[0], type: "arashi", name: "アラシ(" + a[0] + "ゾロ)" };
+
+      var keys = Object.keys(cnt).map(function (k) { return Number(k); });
+      if (keys.length === 2) {
+        if (cnt[keys[0]] === 1) return { rank: keys[0], type: "point", name: keys[0] + "の目" };
+        return { rank: keys[1], type: "point", name: keys[1] + "の目" };
+      }
+      return { rank: -1, type: "none", name: "目なし" };
+    }
+
+    function rollWithRetry() {
+      var i, d, e;
+      for (i = 0; i < 3; i += 1) {
+        d = roll3();
+        e = evalChin(d);
+        if (e.type !== "none") return { dice: d, eval: e, tries: i + 1 };
+      }
+      return { dice: d, eval: e, tries: 3 };
+    }
+
+    function renderChin(p, c) {
+      cPlayerDice.innerHTML = p.dice.map(dieHtml).join("");
+      cCpuDice.innerHTML = c.dice.map(dieHtml).join("");
+      cPlayerInfo.textContent = p.eval.name + "（" + p.tries + "投）";
+      cCpuInfo.textContent = c.eval.name + "（" + c.tries + "投）";
+    }
+
+    function chinRound() {
+      if (coins < cBet) {
+        resultEl.className = "bad"; resultEl.textContent = "コイン不足です。"; return;
+      }
+      coins -= cBet; updateCoins();
+      cRollBtn.disabled = true; cNextBtn.disabled = true;
+      resultEl.className = ""; resultEl.textContent = "ちんちろ 勝負中...";
+
+      var t = 0;
+      var anim = setInterval(function () {
+        cPlayerDice.innerHTML = roll3().map(dieHtml).join("");
+        cCpuDice.innerHTML = roll3().map(dieHtml).join("");
+        t += 1;
+        if (t > 8) {
+          clearInterval(anim);
+          var p = rollWithRetry();
+          var c = rollWithRetry();
+          renderChin(p, c);
+
+          var msg = "";
+          if (p.eval.type === "hifumi") {
+            coins -= cBet;
+            msg = "ちんちろ ヒフミで2倍負け（-" + (cBet * 2) + "）";
+            resultEl.className = "bad";
+          } else if (c.eval.type === "hifumi") {
+            coins += cBet * 3;
+            msg = "ちんちろ 親ヒフミで2倍勝ち（+" + (cBet * 2) + "）";
+            resultEl.className = "good";
+          } else if (p.eval.rank > c.eval.rank) {
+            var m1 = p.eval.type === "arashi" ? 3 : p.eval.type === "shigoro" ? 2 : 2;
+            coins += cBet * m1;
+            msg = "ちんちろ 勝ち（+" + (cBet * m1) + "）";
+            resultEl.className = "good";
+          } else if (p.eval.rank < c.eval.rank) {
+            var m2 = c.eval.type === "arashi" ? 3 : c.eval.type === "shigoro" ? 2 : 1;
+            if (m2 === 3) msg = "ちんちろ 親アラシで負け（-" + cBet + "）";
+            else msg = "ちんちろ 負け（-" + cBet + "）";
+            resultEl.className = "bad";
+          } else {
+            coins += cBet;
+            msg = "ちんちろ 引き分け（返却 +" + cBet + "）";
+            resultEl.className = "";
+          }
+
+          resultEl.textContent = msg;
+          addLog(msg + " / あなた:" + p.eval.name + " 親:" + c.eval.name);
+          updateCoins();
+          cNextBtn.disabled = false;
+        }
+      }, 90);
+    }
+
+    function chinReset() {
+      cPlayerDice.innerHTML = "";
+      cCpuDice.innerHTML = "";
+      cPlayerInfo.textContent = "-";
+      cCpuInfo.textContent = "-";
+      resultEl.textContent = "";
+      resultEl.className = "";
+      cRollBtn.disabled = false;
+      cNextBtn.disabled = true;
+    }
+
+    cBetSelect.onchange = function () { cBet = Number(cBetSelect.value); };
+    cRollBtn.onclick = chinRound;
+    cNextBtn.onclick = chinReset;
+
+    updateCoins();
+    addLog("開始: ゲームを選んで勝負");
+  </script>
+</body>
+</html>
